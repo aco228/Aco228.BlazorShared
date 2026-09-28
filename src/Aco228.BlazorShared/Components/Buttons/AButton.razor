@@ -1,6 +1,7 @@
 
 <button class="a-btn"
         type="button"
+        @ref="_button"
         disabled="@(Disabled || IsLoading)"
         @onclick="OnClickCallback">
     @if (IsLoading)
@@ -24,6 +25,15 @@
     [Parameter] public bool IsLoading { get; set; }
     [Parameter] public EventCallback OnClick { get; set; }
     [Parameter] public string Redirect { get; set; }
+    [Parameter] public bool AutoFocus { get; set; }
+
+    private ElementReference _button;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AutoFocus)
+            await _button.FocusAsync();
+    }
 
     private async Task OnClickCallback()
     {
