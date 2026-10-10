@@ -13,6 +13,7 @@
             <button class="a-enum-chip @(isSelected ? "a-enum-chip--selected" : "")"
                     type="button"
                     disabled="@(Disabled || IsLoading)"
+                    @onmousedown:preventDefault="true"
                     @onclick="() => Toggle(entry)">
                 @if (isSelected)
                 {
