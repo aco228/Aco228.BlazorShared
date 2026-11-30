@@ -35,6 +35,56 @@
     box-shadow: 0 0 0 3px rgb(99 102 241 / 0.2);
 }
 
+.a-btn-secondary {
+    color: #374151;
+    background: #e5e7eb;
+}
+
+.a-btn-secondary:hover {
+    background: #d1d5db;
+}
+
+.a-btn-secondary:active {
+    background: #9ca3af;
+}
+
+.a-btn-secondary .a-btn-spinner {
+    border-color: rgb(55 65 81 / 0.3);
+    border-top-color: #374151;
+}
+
+.a-btn-danger {
+    background: #dc2626;
+}
+
+.a-btn-danger:hover {
+    background: #b91c1c;
+}
+
+.a-btn-danger:active {
+    background: #991b1b;
+}
+
+.a-btn-danger:focus-visible {
+    box-shadow: 0 0 0 3px rgb(220 38 38 / 0.25);
+}
+
+.a-btn-warning {
+    background: #d97706;
+}
+
+.a-btn-warning:hover {
+    background: #b45309;
+}
+
+.a-btn-warning:active {
+    background: #92400e;
+}
+
+.a-btn-warning:focus-visible {
+    box-shadow: 0 0 0 3px rgb(217 119 6 / 0.25);
+}
+
 .a-btn-content {
     display: flex;
     flex-direction: column;

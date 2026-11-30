@@ -1,4 +1,4 @@
-﻿@using Aco228.BlazorShared.Code
+@using Aco228.BlazorShared.Code
 @using Aco228.BlazorShared.Components.Buttons
 @using Aco228.BlazorShared.Components.Page
 
@@ -9,8 +9,8 @@
             @_confirmRequest.Description
         </div>
         <LayoutRow>
-            <AButton Title="@_confirmRequest.OkText" OnClick="OnConfirmClicked" AutoFocus="true"/>
-            <AButton Title="Cancel" OnClick="OnCancelClicked"/>
+            <AButton Title="@_confirmRequest.OkText" Kind="_confirmRequest.OkKind" OnClick="OnConfirmClicked" AutoFocus="true"/>
+            <AButton Title="Cancel" Kind="AButtonKind.Secondary" OnClick="OnCancelClicked"/>
         </LayoutRow>
     </ModalBase>   
 }

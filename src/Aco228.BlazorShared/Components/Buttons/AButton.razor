@@ -1,5 +1,5 @@
 
-<button class="a-btn"
+<button class="a-btn @KindClass"
         type="button"
         @ref="_button"
         disabled="@(Disabled || IsLoading)"
@@ -26,8 +26,17 @@
     [Parameter] public EventCallback OnClick { get; set; }
     [Parameter] public string Redirect { get; set; }
     [Parameter] public bool AutoFocus { get; set; }
+    [Parameter] public AButtonKind Kind { get; set; } = AButtonKind.Primary;
 
     private ElementReference _button;
+
+    private string KindClass => Kind switch
+    {
+        AButtonKind.Secondary => "a-btn-secondary",
+        AButtonKind.Danger => "a-btn-danger",
+        AButtonKind.Warning => "a-btn-warning",
+        _ => string.Empty
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
