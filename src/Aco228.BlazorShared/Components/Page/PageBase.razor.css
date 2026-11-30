@@ -64,6 +64,10 @@
     padding: 1rem 1.5rem;
 }
 
+.page-body--compact {
+    padding-top: 0;
+}
+
 /* Loading overlay */
 .page-loading-overlay {
     position: absolute;

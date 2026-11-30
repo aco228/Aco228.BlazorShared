@@ -32,7 +32,7 @@
             </div>
         }
 
-        <div class="page-body">
+        <div class="page-body @(Compact ? "page-body--compact" : "")">
             @if (DisplayLoading && Page.CombinedIsLoading)
             {
                 <div class="page-loading-overlay">
@@ -58,6 +58,7 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool DisplayLoading { get; set; } = false;
     [Parameter] public bool DisplayHeader { get; set; } = true;
+    [Parameter] public bool Compact { get; set; }
 
     private PageImplementation? _subscribedPage;
 
