@@ -1,0 +1,213 @@
+@using System.Globalization
+
+<div class="a-drp">
+    <div class="a-drp-trigger @(_open ? "a-drp-trigger--open" : "") @(Value != null ? "a-drp-trigger--set" : "")"
+         style="@(Width > 0 ? $"width:{Width}px" : "")"
+         @onclick="Toggle">
+        <svg class="a-drp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="4.5" width="14" height="12.5" rx="2"/>
+            <path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>
+        </svg>
+        <span class="a-drp-text">@(Value?.ToDisplay() ?? Placeholder)</span>
+        @if (Value != null)
+        {
+            <span class="a-drp-days">@Value.Days d</span>
+            <button type="button" class="a-drp-clear" title="Clear dates" @onclick="Clear" @onclick:stopPropagation="true">×</button>
+        }
+    </div>
+
+    @if (_open)
+    {
+        <div class="a-drp-backdrop" @onclick="Close"></div>
+        <div class="a-drp-pop">
+            <div class="a-drp-shortcuts">
+                <div class="a-drp-section">Quick</div>
+                @foreach (var (title, range) in QuickRanges())
+                {
+                    <button type="button" class="a-drp-chip @(range == Value ? "a-drp-chip--on" : "")" @onclick="() => Apply(range)">@title</button>
+                }
+                <div class="a-drp-section">Months</div>
+                <div class="a-drp-months">
+                    @foreach (var range in MonthRanges())
+                    {
+                        <button type="button" class="a-drp-chip @(range == Value ? "a-drp-chip--on" : "")" @onclick="() => Apply(range)">
+                            @range.From.ToString(range.From.Year == TodayDate.Year ? "MMM" : "MMM yy", CultureInfo.InvariantCulture)
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="a-drp-calendars">
+                <div class="a-drp-nav">
+                    <button type="button" class="a-drp-arrow" title="Previous month" @onclick="() => _month = _month.AddMonths(-1)">‹</button>
+                    <span>@_month.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</span>
+                    <span>@_month.AddMonths(1).ToString("MMMM yyyy", CultureInfo.InvariantCulture)</span>
+                    <button type="button" class="a-drp-arrow" title="Next month" @onclick="() => _month = _month.AddMonths(1)">›</button>
+                </div>
+                <div class="a-drp-grids">
+                    @for (var m = 0; m < 2; m++)
+                    {
+                        var month = _month.AddMonths(m);
+                        <div class="a-drp-grid">
+                            @foreach (var name in WeekDays)
+                            {
+                                <span class="a-drp-wd">@name</span>
+                            }
+                            @foreach (var day in MonthCells(month))
+                            {
+                                if (day == null)
+                                {
+                                    <span></span>
+                                    continue;
+                                }
+                                var date = day.Value;
+                                <button type="button"
+                                        class="a-drp-day @DayClass(date)"
+                                        disabled="@IsDisabled(date)"
+                                        @onclick="() => OnDayClick(date)"
+                                        @onmouseover="() => _hover = date">
+                                    @date.Day
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="a-drp-foot">
+                    <span class="a-drp-hint">
+                        @if (_start != null)
+                        {
+                            @($"From {_start.Value.ToString("MMM d", CultureInfo.InvariantCulture)}, pick the end day")
+                        }
+                        else
+                        {
+                            @("Pick the first day, then the last")
+                        }
+                    </span>
+                    @if (Value != null)
+                    {
+                        <button type="button" class="a-drp-link" @onclick="Clear">Clear</button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public ADateRange? Value { get; set; }
+    [Parameter] public EventCallback<ADateRange?> ValueChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Any date";
+    [Parameter] public int Width { get; set; }
+    // how many months back get a shortcut, the current one included
+    [Parameter] public int MonthShortcuts { get; set; } = 12;
+    [Parameter] public bool AllowFuture { get; set; }
+    // defaults to DateTime.Today
+    [Parameter] public DateTime? Today { get; set; }
+
+    private static readonly string[] WeekDays = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+
+    private bool _open;
+    private DateTime _month;
+    private DateTime? _start;
+    private DateTime? _hover;
+
+    private DateTime TodayDate => (Today ?? DateTime.Today).Date;
+
+    private void Toggle()
+    {
+        if (_open)
+        {
+            Close();
+            return;
+        }
+
+        _open = true;
+        _start = null;
+        _hover = null;
+        // the selected range ends in the right calendar, otherwise this month does
+        var end = Value?.To ?? TodayDate;
+        _month = new DateTime(end.Year, end.Month, 1).AddMonths(-1);
+    }
+
+    private void Close()
+    {
+        _open = false;
+        _start = null;
+        _hover = null;
+    }
+
+    private async Task Apply(ADateRange? range)
+    {
+        Close();
+        Value = range;
+        await ValueChanged.InvokeAsync(range);
+    }
+
+    private Task Clear() => Apply(null);
+
+    private async Task OnDayClick(DateTime date)
+    {
+        if (_start == null)
+        {
+            _start = date;
+            return;
+        }
+
+        await Apply(ADateRange.Create(_start.Value, date));
+    }
+
+    private bool IsDisabled(DateTime date) => !AllowFuture && date > TodayDate;
+
+    private string DayClass(DateTime date)
+    {
+        var classes = new List<string>();
+        if (date == TodayDate)
+            classes.Add("a-drp-day--today");
+
+        // while picking, the range follows the mouse, otherwise it shows the current value
+        ADateRange? range = _start != null
+            ? ADateRange.Create(_start.Value, _hover ?? _start.Value)
+            : Value;
+        if (range != null && date >= range.From && date <= range.To)
+        {
+            classes.Add("a-drp-day--in");
+            if (date == range.From) classes.Add("a-drp-day--from");
+            if (date == range.To) classes.Add("a-drp-day--to");
+        }
+        return string.Join(' ', classes);
+    }
+
+    private static IEnumerable<DateTime?> MonthCells(DateTime month)
+    {
+        var offset = ((int)month.DayOfWeek + 6) % 7;
+        for (var i = 0; i < offset; i++)
+            yield return null;
+        for (var day = 1; day <= DateTime.DaysInMonth(month.Year, month.Month); day++)
+            yield return new DateTime(month.Year, month.Month, day);
+    }
+
+    private IEnumerable<(string Title, ADateRange Range)> QuickRanges()
+    {
+        var today = TodayDate;
+        var lastMonth = today.AddMonths(-1);
+        yield return ("Today", new(today, today));
+        yield return ("Yesterday", new(today.AddDays(-1), today.AddDays(-1)));
+        yield return ("Last 7 days", ADateRange.LastDays(7, today));
+        yield return ("Last 14 days", ADateRange.LastDays(14, today));
+        yield return ("Last 30 days", ADateRange.LastDays(30, today));
+        yield return ("This month", new(new DateTime(today.Year, today.Month, 1), today));
+        yield return ("Last month", ADateRange.Month(lastMonth.Year, lastMonth.Month));
+    }
+
+    // newest first, the current month only up to today
+    private IEnumerable<ADateRange> MonthRanges()
+    {
+        var today = TodayDate;
+        for (var i = 0; i < MonthShortcuts; i++)
+        {
+            var month = new DateTime(today.Year, today.Month, 1).AddMonths(-i);
+            var range = ADateRange.Month(month.Year, month.Month);
+            yield return !AllowFuture && range.To > today ? range with { To = today } : range;
+        }
+    }
+}

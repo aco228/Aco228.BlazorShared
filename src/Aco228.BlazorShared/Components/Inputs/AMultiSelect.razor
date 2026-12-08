@@ -1,0 +1,87 @@
+@typeparam TItem
+
+<div class="a-ms">
+    <div class="a-ms-trigger @(_open ? "a-ms-trigger--open" : "")" @onclick="Toggle">
+        @if (!string.IsNullOrEmpty(Caption))
+        {
+            <span class="a-ms-caption">@Caption</span>
+        }
+        <span class="a-ms-text @(Selected.Count == 0 ? "a-ms-text--empty" : "")" style="@(Width > 0 ? $"width:{Width}px" : "")">@SummaryText()</span>
+        @if (Selected.Count > 0)
+        {
+            <button type="button" class="a-ms-clear" title="Clear" @onclick="Clear" @onclick:stopPropagation="true">×</button>
+        }
+        <svg class="a-ms-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 8 4 4 4-4"/></svg>
+    </div>
+
+    @if (_open)
+    {
+        <div class="a-ms-backdrop" @onclick="Close"></div>
+        <div class="a-ms-pop">
+            <div class="a-ms-head">
+                <button type="button" class="a-ms-link" @onclick="SelectAll">Select all</button>
+                <button type="button" class="a-ms-link" disabled="@(Selected.Count == 0)" @onclick="Clear">Clear</button>
+            </div>
+            <div class="a-ms-list">
+                @foreach (var item in Items)
+                {
+                    var isSelected = Selected.Contains(item);
+                    <button type="button" class="a-ms-item @(isSelected ? "a-ms-item--on" : "")" @onclick="() => ToggleItem(item)">
+                        <span class="a-ms-check">
+                            @if (isSelected)
+                            {
+                                <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"/></svg>
+                            }
+                        </span>
+                        <span>@Text(item)</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
+    [Parameter] public IReadOnlyCollection<TItem> Selected { get; set; } = Array.Empty<TItem>();
+    [Parameter] public EventCallback<List<TItem>> SelectedChanged { get; set; }
+    [Parameter] public Func<TItem, string>? ItemText { get; set; }
+    // shown inside the box on the left
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "All";
+    // width of the selected text, 0 = fits the text
+    [Parameter] public int Width { get; set; }
+    // with more selected items the text shows the count
+    [Parameter] public int MaxNamesShown { get; set; } = 2;
+
+    private bool _open;
+
+    private string Text(TItem item) => ItemText?.Invoke(item) ?? item?.ToString() ?? "";
+
+    private string SummaryText()
+    {
+        if (Selected.Count == 0)
+            return Placeholder;
+        if (Selected.Count > MaxNamesShown)
+            return $"{Selected.Count} selected";
+        // in the order of the list, not of the clicks
+        return string.Join(", ", Items.Where(x => Selected.Contains(x)).Select(Text));
+    }
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+
+    // the clicked item flips, the list order is kept
+    private Task ToggleItem(TItem item)
+        => Change(Items.Where(x => Selected.Contains(x) != EqualityComparer<TItem>.Default.Equals(x, item)).ToList());
+
+    private Task SelectAll() => Change(Items.ToList());
+
+    private Task Clear() => Change(new List<TItem>());
+
+    private async Task Change(List<TItem> selected)
+    {
+        Selected = selected;
+        await SelectedChanged.InvokeAsync(selected);
+    }
+}
