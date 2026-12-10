@@ -26,6 +26,7 @@
     [Parameter] public List<TEntry>? Supported { get; set; } = null;
     [Parameter] public EventCallback<TEntry> ValueChanged { get; set; }
     [Parameter] public EventCallback<TEntry> OnChange { get; set; }
+    [Parameter] public Func<TEntry, string>? DisplayFunc { get; set; }
 
     private TEntry[] _entries = Array.Empty<TEntry>();
 
@@ -36,6 +37,8 @@
 
     private string FormatName(TEntry entry)
     {
+        if (DisplayFunc is not null)
+            return DisplayFunc(entry);
         var name = entry.ToString()!;
         return System.Text.RegularExpressions.Regex.Replace(name, "(?<!^)([A-Z])", " $1");
     }
